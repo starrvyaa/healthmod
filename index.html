@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HealthMod - Portal Kesehatan</title>
+    <script src="https://unpkg.com/lucide@0.400.0/dist/umd/lucide.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --deepest: #100B1F;
+            --dark: #1B1145;
+            --medium: #412279;
+            --bright: #8749BC;
+            --pastel: #BB96DC;
+            --white: #F0EAF8;
+            --glass: rgba(65, 34, 121, 0.35);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+
+        body {
+            background-color: var(--deepest);
+            color: var(--white);
+            display: flex;
+            height: 100vh;
+            overflow: hidden; /* Mencegah seluruh body scroll, hanya konten yang scroll */
+        }
+
+        /* --- Sidebar --- */
+        aside {
+            width: 260px;
+            background: linear-gradient(180deg, var(--dark) 0%, var(--deepest) 100%);
+            border-right: 1px solid rgba(65, 34, 121, 0.27);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            z-index: 100;
+        }
+
+        .logo-section { padding: 28px 20px; border-bottom: 1px solid rgba(65, 34, 121, 0.2); display: flex; align-items: center; gap: 12px; }
+        .logo-box { background: linear-gradient(135deg, var(--bright), var(--pastel)); border-radius: 12px; padding: 8px; display: flex; }
+        
+        nav { flex: 1; padding: 12px; overflow-y: auto; }
+        .nav-label { font-size: 11px; font-weight: 700; color: rgba(187, 150, 220, 0.3); padding: 15px 10px 5px; text-transform: uppercase; letter-spacing: 1px; }
+        
+        .nav-item {
+            display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 16px;
+            border-radius: 12px; border: none; background: transparent; color: rgba(187, 150, 220, 0.6);
+            cursor: pointer; transition: all 0.2s; margin-bottom: 4px; font-size: 14px;
+        }
+        .nav-item:hover { background: rgba(65, 34, 121, 0.3); color: white; }
+        .nav-item.active { background: rgba(135, 73, 188, 0.2); border-left: 3px solid var(--pastel); color: white; font-weight: 600; }
+
+        /* --- Main Content --- */
+        main { flex: 1; display: flex; flex-direction: column; position: relative; height: 100vh; }
+        
+        header {
+            height: 70px; padding: 0 30px; display: flex; align-items: center; justify-content: space-between;
+            background: rgba(16, 11, 31, 0.8); backdrop-filter: blur(10px); border-bottom: 1px solid rgba(65, 34, 121, 0.2);
+            position: sticky; top: 0; z-index: 50;
+        }
+
+        /* AREA SCROLLABLE */
+        .scroll-container {
+            flex: 1;
+            overflow-y: auto; /* Mengaktifkan scroll di sini */
+            padding: 30px;
+            scroll-behavior: smooth;
+        }
+
+        .page { display: none; animation: fadeIn 0.4s ease; }
+        .page.active { display: block; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* --- UI Components --- */
+        .welcome-banner {
+            background: linear-gradient(135deg, var(--medium) 0%, var(--bright) 60%);
+            border-radius: 24px; padding: 30px; display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .stat-card {
+            background: var(--dark); border: 1px solid rgba(135, 73, 188, 0.2);
+            border-radius: 20px; padding: 20px; transition: 0.3s;
+        }
+        .stat-card:hover { transform: translateY(-5px); background: #23175a; }
+
+        .charts-row { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; margin-bottom: 30px; }
+        .chart-container { background: var(--dark); border-radius: 24px; padding: 25px; border: 1px solid rgba(135, 73, 188, 0.1); }
+
+        .placeholder-card {
+            background: rgba(65, 34, 121, 0.2); border: 2px dashed rgba(187, 150, 220, 0.2);
+            border-radius: 24px; padding: 60px; text-align: center; margin-top: 20px;
+        }
+
+        /* Tips Grid */
+        .tips-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+        .tip-item { background: var(--dark); padding: 25px; border-radius: 20px; border-bottom: 4px solid var(--bright); }
+
+        /* Custom Scrollbar */
+        .scroll-container::-webkit-scrollbar { width: 8px; }
+        .scroll-container::-webkit-scrollbar-track { background: var(--deepest); }
+        .scroll-container::-webkit-scrollbar-thumb { background: var(--medium); border-radius: 10px; }
+        .scroll-container::-webkit-scrollbar-thumb:hover { background: var(--bright); }
+    </style>
+</head>
+<body>
+
+    <aside>
+        <div class="logo-section">
+            <div class="logo-box"><i data-lucide="heart" color="white" fill="white" size="20"></i></div>
+            <div>
+                <div style="font-weight: 900; font-size: 18px; letter-spacing: -0.5px;">HealthMod</div>
+                <div style="font-size: 11px; color: var(--pastel); opacity: 0.6;">Portal Kesehatan</div>
+            </div>
+        </div>
+
+        <nav id="main-nav">
+            <div class="nav-label">Menu Utama</div>
+            <button class="nav-item active" data-page="dashboard"><i data-lucide="home"></i> Dashboard</button>
+            <button class="nav-item" data-page="tips"><i data-lucide="lightbulb"></i> Tips Kesehatan</button>
+            <button class="nav-item" data-page="game"><i data-lucide="gamepad-2"></i> Game Edukasi</button>
+            <button class="nav-item" data-page="flowchart"><i data-lucide="git-branch"></i> Flowchart</button>
+            
+            <div class="nav-label">Sistem</div>
+            <button class="nav-item" onclick="alert('Keluar sistem...')"><i data-lucide="log-out"></i> Keluar</button>
+        </nav>
+    </aside>
+
+    <main>
+        <header>
+            <div style="display: flex; align-items: center; gap: 15px;">
+                <h2 id="header-title" style="font-weight: 800; font-size: 20px;">Dashboard</h2>
+                <span id="current-time" style="font-size: 13px; color: var(--pastel); background: rgba(135, 73, 188, 0.1); padding: 4px 12px; border-radius: 20px;"></span>
+            </div>
+            <div class="avatar" style="width: 38px; height: 38px; border-radius: 50%; background: var(--bright); display: flex; align-items: center; justify-content: center; font-weight: bold; cursor: pointer;">A</div>
+        </header>
+
+        <div class="scroll-container">
+            <div id="page-dashboard" class="page active">
+                <div class="welcome-banner">
+                    <div>
+                        <p style="opacity: 0.8; font-size: 14px;">Halo, selamat datang kembali!</p>
+                        <h1 style="font-size: 32px; font-weight: 900; margin: 5px 0;">Ahmad Hafis Azmi</h1>
+                        <p style="opacity: 0.7;">Kesehatan kamu 12% lebih baik dari minggu lalu. Bagus! 🏆</p>
+                    </div>
+                    <div style="text-align: center; background: rgba(255,255,255,0.1); padding: 15px 25px; border-radius: 20px; backdrop-filter: blur(5px);">
+                        <div style="font-size: 40px; font-weight: 900;">92</div>
+                        <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 1px;">Health Score</div>
+                    </div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <i data-lucide="flame" color="#e07a5f"></i>
+                        <div style="font-size: 24px; font-weight: 800; margin-top: 15px;">2,340 <span style="font-size: 14px; color: var(--pastel);">kkal</span></div>
+                        <div style="font-size: 13px; opacity: 0.6;">Energi Terbakar</div>
+                    </div>
+                    <div class="stat-card">
+                        <i data-lucide="droplets" color="#74b3ce"></i>
+                        <div style="font-size: 24px; font-weight: 800; margin-top: 15px;">1.8 <span style="font-size: 14px; color: var(--pastel);">liter</span></div>
+                        <div style="font-size: 13px; opacity: 0.6;">Asupan Air</div>
+                    </div>
+                    <div class="stat-card">
+                        <i data-lucide="activity" color="#81b29a"></i>
+                        <div style="font-size: 24px; font-weight: 800; margin-top: 15px;">8,420 <span style="font-size: 14px; color: var(--pastel);">step</span></div>
+                        <div style="font-size: 13px; opacity: 0.6;">Langkah Kaki</div>
+                    </div>
+                </div>
+
+                <div class="charts-row">
+                    <div class="chart-container">
+                        <h3 style="margin-bottom: 20px; font-size: 16px;">Statistik Aktivitas Mingguan</h3>
+                        <canvas id="activityChart" height="120"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <h3 style="margin-bottom: 20px; font-size: 16px;">Nutrisi Hari Ini</h3>
+                        <canvas id="nutritionChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div id="page-tips" class="page">
+                <h2 style="margin-bottom: 20px;">Tips Kesehatan Harian</h2>
+                <div class="tips-grid">
+                    <div class="tip-item">
+                        <div style="font-size: 30px; margin-bottom: 15px;">🥗</div>
+                        <h4 style="margin-bottom: 10px;">Pola Makan Gizi Seimbang</h4>
+                        <p style="font-size: 14px; opacity: 0.7; line-height: 1.6;">Pastikan piring makanmu terdiri dari karbohidrat, protein, serta banyak sayuran dan buah-buahan.</p>
+                    </div>
+                    <div class="tip-item">
+                        <div style="font-size: 30px; margin-bottom: 15px;">😴</div>
+                        <h4 style="margin-bottom: 10px;">Istirahat Cukup</h4>
+                        <p style="font-size: 14px; opacity: 0.7; line-height: 1.6;">Tidur 7-8 jam sehari sangat penting untuk pemulihan sel tubuh dan menjaga mood tetap stabil.</p>
+                    </div>
+                    <div class="tip-item">
+                        <div style="font-size: 30px; margin-bottom: 15px;">🏃</div>
+                        <h4 style="margin-bottom: 10px;">Olahraga Rutin</h4>
+                        <p style="font-size: 14px; opacity: 0.7; line-height: 1.6;">Minimal luangkan waktu 30 menit jalan santai atau jogging untuk melancarkan sirkulasi darah.</p>
+                    </div>
+                    <div class="tip-item">
+                        <div style="font-size: 30px; margin-bottom: 15px;">💧</div>
+                        <h4 style="margin-bottom: 10px;">Hidrasi Tubuh</h4>
+                        <p style="font-size: 14px; opacity: 0.7; line-height: 1.6;">Minum air putih minimal 2 liter sehari untuk menjaga fungsi ginjal dan konsentrasi otak.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="page-game" class="page">
+                <div class="placeholder-card">
+                    <i data-lucide="gamepad-2" size="48" style="margin-bottom: 20px; opacity: 0.5;"></i>
+                    <h2>Game Edukasi Kesehatan</h2>
+                    <p style="opacity: 0.6; margin-top: 10px;">Modul interaktif ini sedang dalam tahap pengembangan.</p>
+                </div>
+            </div>
+
+            <div id="page-flowchart" class="page">
+                <div class="placeholder-card">
+                    <i data-lucide="git-branch" size="48" style="margin-bottom: 20px; opacity: 0.5;"></i>
+                    <h2>Visualisasi Flowchart</h2>
+                    <p style="opacity: 0.6; margin-top: 10px;">Fitur diagram alur kesehatan akan segera hadir.</p>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        // Inisialisasi Ikon
+        lucide.createIcons();
+
+        // 1. Logika Navigasi (SPA)
+        const navButtons = document.querySelectorAll('.nav-item[data-page]');
+        const pages = document.querySelectorAll('.page');
+        const headerTitle = document.getElementById('header-title');
+
+        navButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const pageId = btn.getAttribute('data-page');
+
+                // Update Button Active State
+                navButtons.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+
+                // Switch Page
+                pages.forEach(p => p.classList.remove('active'));
+                document.getElementById(`page-${pageId}`).classList.add('active');
+
+                // Update Header
+                headerTitle.innerText = btn.innerText;
+
+                // Reset Scroll Position
+                document.querySelector('.scroll-container').scrollTop = 0;
+            });
+        });
+
+        // 2. Update Waktu Real-time
+        function updateTime() {
+            const now = new Date();
+            const options = { weekday: 'long', hour: '2-digit', minute: '2-digit' };
+            document.getElementById('current-time').innerText = now.toLocaleString('id-ID', options);
+        }
+        setInterval(updateTime, 1000);
+        updateTime();
+
+        // 3. Inisialisasi Chart
+        const ctxActivity = document.getElementById('activityChart').getContext('2d');
+        new Chart(ctxActivity, {
+            type: 'line',
+            data: {
+                labels: ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'],
+                datasets: [{
+                    label: 'Langkah',
+                    data: [6200, 8100, 5400, 9200, 7800, 11000, 4300],
+                    borderColor: '#8749BC',
+                    backgroundColor: 'rgba(135, 73, 188, 0.1)',
+                    fill: true, tension: 0.4, borderWidth: 3, pointRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#BB96DC' } },
+                    x: { grid: { display: false }, ticks: { color: '#BB96DC' } }
+                }
+            }
+        });
+
+        const ctxNutrition = document.getElementById('nutritionChart').getContext('2d');
+        new Chart(ctxNutrition, {
+            type: 'doughnut',
+            data: {
+                labels: ['Karbo', 'Protein', 'Lemak', 'Serat'],
+                datasets: [{
+                    data: [45, 25, 20, 10],
+                    backgroundColor: ['#8749BC', '#BB96DC', '#412279', '#1B1145'],
+                    borderWidth: 0, hoverOffset: 10
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { position: 'bottom', labels: { color: '#BB96DC', padding: 15, font: { size: 11 } } }
+                },
+                cutout: '75%'
+            }
+        });
+    </script>
+</body>
+</html>
